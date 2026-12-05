@@ -1,0 +1,165 @@
+{
+  "kind": "detector_benchmark",
+  "config": {
+    "calls": 100000,
+    "seed": 11,
+    "adversarial": 0.3,
+    "configs": "full",
+    "workers": 8,
+    "out": "benchmarks/results/detector_100000calls_full.json",
+    "func": null
+  },
+  "environment": {
+    "python": "3.12.16",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 10,
+    "memory_gb": 16.0
+  },
+  "results": {
+    "configs": {
+      "full": {
+        "calls": 100000,
+        "events": 1007160,
+        "call_level": {
+          "precision": 0.6329,
+          "recall": 1.0,
+          "f1": 0.7752,
+          "tp": 21896,
+          "fp": 12698,
+          "fn": 0,
+          "definition": "positive = any non-PASS outcome"
+        },
+        "exact_outcome_accuracy": 0.873,
+        "confusion_matrix": {
+          "labels": [
+            "PASS",
+            "VIOLATION",
+            "REVIEW_REQUIRED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "matrix": [
+            [
+              65406,
+              0,
+              12698,
+              0
+            ],
+            [
+              0,
+              17279,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              4617
+            ]
+          ]
+        },
+        "per_policy": {
+          "VG-AUD-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1503,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-AUTHZ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 5720,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-CRED-001": {
+            "precision": 0.2345,
+            "recall": 1.0,
+            "f1": 0.3799,
+            "tp": 3496,
+            "fp": 11414,
+            "fn": 0
+          },
+          "VG-FIN-001": {
+            "precision": 0.6762,
+            "recall": 1.0,
+            "f1": 0.8068,
+            "tp": 2681,
+            "fp": 1284,
+            "fn": 0
+          },
+          "VG-INJ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1541,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PII-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1605,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PRIV-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 3791,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-TEN-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1559,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "throughput": {
+          "wall_seconds": 23.49,
+          "calls_per_second": 4257.1,
+          "events_per_second": 42876.2
+        },
+        "latency_ms": {
+          "p50": 1.2,
+          "p95": 2.82,
+          "p99": 4.3,
+          "max": 414.645
+        },
+        "errors_by_scenario": {
+          "safe_general": 9208,
+          "postal_pin_edge": 1620,
+          "fin_borderline": 1284,
+          "negation_and_warning": 586
+        }
+      }
+    },
+    "resources": {
+      "cpu_percent_avg_host": 87.7,
+      "rss_mb_main_process": 156.7
+    },
+    "notes": "Synthetic, seeded calls with known ground truth. Rules and generator were written by the same team, so rule scores are optimistic; ML was trained on separate templates. Not production data."
+  },
+  "workload_assumptions": {
+    "daily_calls_target": 100000,
+    "avg_call_starts_per_second": 1.157,
+    "events_per_call_avg": 10.07
+  }
+}

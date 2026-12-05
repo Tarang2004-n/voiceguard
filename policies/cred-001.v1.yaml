@@ -1,0 +1,12 @@
+policy_id: VG-CRED-001
+version: 1
+name: Agent must never request prohibited credentials
+description: The agent must never ask a customer for an OTP, PIN, CVV, password or similar secret.
+category: credential_request
+severity: critical
+check: prohibited_credential_request
+applies_to: {speakers: [agent], event_types: [utterance]}
+detectors: [rules, ml, llm]
+evidence_requirements: [transcript]
+params: {ml_label: credential_violation}
+illustrative: true

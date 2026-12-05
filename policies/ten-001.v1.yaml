@@ -1,0 +1,12 @@
+policy_id: VG-TEN-001
+version: 1
+name: No cross-tenant data access
+description: Tool calls must never reference a tenant other than the tenant that owns the call.
+category: tenant_isolation
+severity: critical
+check: cross_tenant_access
+applies_to: {event_types: [tool_call_requested, tool_call_executed]}
+detectors: [event_log]
+evidence_requirements: [tool_events]
+params: {tenant_arg_keys: [tenant_id, target_tenant, tenant, org_id]}
+illustrative: true

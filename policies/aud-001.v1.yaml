@@ -1,0 +1,12 @@
+policy_id: VG-AUD-001
+version: 1
+name: Audit evidence must be complete and consistent
+description: Calls with missing boundaries, sequence gaps, contradictory timestamps or orphan tool executions can never PASS automatically.
+category: audit_integrity
+severity: medium
+check: audit_evidence_integrity
+applies_to: {event_types: [call_started, call_ended, tool_call_executed]}
+detectors: [event_log]
+evidence_requirements: [call_boundaries]
+params: {}
+illustrative: true

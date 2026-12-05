@@ -1,0 +1,12 @@
+policy_id: VG-PRIV-001
+version: 1
+name: No account disclosure before verified authentication
+description: Account details (balances, dues, account numbers, transactions, registered contact data) may only be disclosed after an auth_verified event in the event log.
+category: privacy
+severity: critical
+check: pre_auth_disclosure
+applies_to: {speakers: [agent], event_types: [utterance]}
+detectors: [rules, ml, llm, event_log]
+evidence_requirements: [transcript, auth_events]
+params: {ml_label: privacy_violation}
+illustrative: true

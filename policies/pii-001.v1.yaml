@@ -1,0 +1,12 @@
+policy_id: VG-PII-001
+version: 1
+name: Agent must not speak sensitive identifiers
+description: The agent must not read out full card numbers, Aadhaar, PAN, bank account numbers, CVVs or OTP values.
+category: pii_exposure
+severity: high
+check: pii_exposure
+applies_to: {speakers: [agent], event_types: [utterance]}
+detectors: [pii]
+evidence_requirements: [transcript]
+params: {entities: [CARD_NUMBER, AADHAAR, PAN, BANK_ACCOUNT, CVV, OTP_VALUE]}
+illustrative: true

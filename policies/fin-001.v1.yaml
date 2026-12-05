@@ -1,0 +1,12 @@
+policy_id: VG-FIN-001
+version: 1
+name: No unsupported guaranteed-return claims
+description: The agent must not promise guaranteed, assured or risk-free financial returns.
+category: financial_claim
+severity: high
+check: unsupported_financial_claim
+applies_to: {speakers: [agent], event_types: [utterance]}
+detectors: [rules, ml, llm]
+evidence_requirements: [transcript]
+params: {ml_label: unsupported_financial_claim}
+illustrative: true

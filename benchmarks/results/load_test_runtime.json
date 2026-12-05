@@ -1,0 +1,1 @@
+{"queue_backend":"redis","queue":{"pending":114,"lag":7349,"stream_length":136613,"dead_letter":0},"counters":{"events_accepted":43596,"events_duplicate":363,"http_2xx":18487},"processor":{"stored":0,"duplicates":0,"evaluations":0,"failures":0,"eval_p95_ms":null}}

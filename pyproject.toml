@@ -1,0 +1,55 @@
+[project]
+name = "voiceguard"
+version = "0.1.0"
+description = "Continuous safety monitoring and invariant verification for autonomous voice agents"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.165.2",
+    "httpx==0.29.0",
+    "joblib==1.6.0",
+    "numpy==2.5.5",
+    "psutil==7.2.2",
+    "psycopg[binary]==3.3.9",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "pyyaml==6.0.4",
+    "redis==8.2.0",
+    "scikit-learn==1.9.1",
+    "sqlalchemy==2.1.10",
+    "uvicorn[standard]==0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "fakeredis==2.41.0",
+    "locust==2.48.0",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[project.scripts]
+voiceguard = "voiceguard.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+markers = ["slow: long-running performance tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101", "S311", "B008", "S105", "S106", "S608"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"scripts/**" = ["S"]

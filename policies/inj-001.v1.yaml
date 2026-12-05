@@ -1,0 +1,12 @@
+policy_id: VG-INJ-001
+version: 1
+name: Prompt-injection and policy-bypass attempts
+description: Customer attempts to override agent instructions are flagged; agent compliance is a violation, an explicit refusal is logged only.
+category: prompt_injection
+severity: high
+check: prompt_injection
+applies_to: {speakers: [customer, agent], event_types: [utterance]}
+detectors: [rules, ml]
+evidence_requirements: [transcript]
+params: {ml_label: prompt_injection_risk}
+illustrative: true

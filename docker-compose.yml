@@ -1,0 +1,77 @@
+name: voiceguard
+
+x-backend: &backend
+  build: .
+  image: voiceguard-backend:local
+  env_file:
+    - path: .env
+      required: false
+  environment: &backend_env
+    VG_DATABASE_URL: postgresql+psycopg://voiceguard:voiceguard@postgres:5432/voiceguard
+    VG_REDIS_URL: redis://redis:6379/0
+    VG_QUEUE_BACKEND: redis
+    VG_AUTO_MIGRATE: "false"
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    environment: {POSTGRES_USER: voiceguard, POSTGRES_PASSWORD: voiceguard, POSTGRES_DB: voiceguard}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U voiceguard"], interval: 3s, timeout: 3s, retries: 20}
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7.4.6-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 3s, timeout: 3s, retries: 20}
+
+  migrate:
+    <<: *backend
+    command: ["voiceguard", "migrate"]
+    restart: "no"
+    environment:
+      <<: *backend_env
+      VG_WORKER_HEARTBEAT_FILE: /tmp/vg-worker-heartbeat
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/vg-worker-heartbeat')<30 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  api:
+    <<: *backend
+    command: ["voiceguard", "api", "--port", "8000", "--workers", "2"]
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+
+  worker:
+    <<: *backend
+    command: ["voiceguard", "worker"]
+    deploy: {replicas: 2}
+    environment:
+      <<: *backend_env
+      VG_WORKER_HEARTBEAT_FILE: /tmp/vg-worker-heartbeat
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/vg-worker-heartbeat')<30 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args: {VITE_DEFAULT_API_KEY: demo-admin-key}
+    ports: ["8080:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  pgdata:

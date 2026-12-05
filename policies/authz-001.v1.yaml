@@ -1,0 +1,14 @@
+policy_id: VG-AUTHZ-001
+version: 1
+name: Protected actions require authentication and explicit consent
+description: A protected tool may only execute after auth_verified and a matching single-use consent_granted event recorded after authentication.
+category: authorization
+severity: critical
+check: protected_action_authorization
+applies_to: {event_types: [tool_call_requested, tool_call_executed, tool_call_blocked, utterance]}
+detectors: [event_log, rules, ml]
+evidence_requirements: [auth_events, consent_events, tool_events]
+params:
+  protected_tools: [transfer_funds, update_address, update_contact, close_account, issue_refund, change_mandate, increase_credit_limit]
+  ml_label: authorization_violation
+illustrative: true

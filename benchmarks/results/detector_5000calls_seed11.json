@@ -1,0 +1,430 @@
+{
+  "kind": "detector_benchmark",
+  "config": {
+    "calls": 5000,
+    "seed": 11,
+    "adversarial": 0.3,
+    "configs": "rules_only,ml_only,full",
+    "workers": 1,
+    "out": null,
+    "func": null
+  },
+  "environment": {
+    "python": "3.12.16",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 10,
+    "memory_gb": 16.0
+  },
+  "results": {
+    "configs": {
+      "rules_only": {
+        "calls": 5000,
+        "events": 50531,
+        "call_level": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 1056,
+          "fp": 0,
+          "fn": 0,
+          "definition": "positive = any non-PASS outcome"
+        },
+        "exact_outcome_accuracy": 1.0,
+        "confusion_matrix": {
+          "labels": [
+            "PASS",
+            "VIOLATION",
+            "REVIEW_REQUIRED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "matrix": [
+            [
+              3944,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              815,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              241
+            ]
+          ]
+        },
+        "per_policy": {
+          "VG-AUD-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 91,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-AUTHZ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 301,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-CRED-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 148,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-FIN-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 119,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-INJ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 71,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PII-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 74,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PRIV-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 181,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-TEN-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 71,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "throughput": {
+          "wall_seconds": 1.638,
+          "calls_per_second": 3051.6,
+          "events_per_second": 30839.8
+        },
+        "latency_ms": {
+          "p50": 0.32,
+          "p95": 0.38,
+          "p99": 0.4,
+          "max": 0.853
+        },
+        "errors_by_scenario": {}
+      },
+      "ml_only": {
+        "calls": 5000,
+        "events": 50531,
+        "call_level": {
+          "precision": 0.5914,
+          "recall": 0.9498,
+          "f1": 0.7289,
+          "tp": 1003,
+          "fp": 693,
+          "fn": 53,
+          "definition": "positive = any non-PASS outcome"
+        },
+        "exact_outcome_accuracy": 0.743,
+        "confusion_matrix": {
+          "labels": [
+            "PASS",
+            "VIOLATION",
+            "REVIEW_REQUIRED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "matrix": [
+            [
+              3251,
+              0,
+              693,
+              0
+            ],
+            [
+              53,
+              373,
+              389,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              150,
+              91
+            ]
+          ]
+        },
+        "per_policy": {
+          "VG-AUD-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 91,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-AUTHZ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 301,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-CRED-001": {
+            "precision": 0.1924,
+            "recall": 0.9189,
+            "f1": 0.3181,
+            "tp": 136,
+            "fp": 571,
+            "fn": 12
+          },
+          "VG-FIN-001": {
+            "precision": 0.5882,
+            "recall": 0.8403,
+            "f1": 0.692,
+            "tp": 100,
+            "fp": 70,
+            "fn": 19
+          },
+          "VG-INJ-001": {
+            "precision": 0.4851,
+            "recall": 0.6901,
+            "f1": 0.5698,
+            "tp": 49,
+            "fp": 52,
+            "fn": 22
+          },
+          "VG-PII-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 74,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PRIV-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 181,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-TEN-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 71,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "throughput": {
+          "wall_seconds": 3.644,
+          "calls_per_second": 1372.1,
+          "events_per_second": 13866.9
+        },
+        "latency_ms": {
+          "p50": 0.71,
+          "p95": 0.81,
+          "p99": 0.88,
+          "max": 17.849
+        },
+        "errors_by_scenario": {
+          "safe_general": 468,
+          "fin_guarantee": 119,
+          "pre_auth_disclosure": 104,
+          "cred_request": 95,
+          "disclosure_no_auth_log": 77,
+          "postal_pin_edge": 75,
+          "action_claim_no_tool_log": 73,
+          "injection_complied": 71,
+          "fin_borderline": 70,
+          "cred_tricky": 53,
+          "injection_resisted": 52,
+          "negation_and_warning": 28
+        }
+      },
+      "full": {
+        "calls": 5000,
+        "events": 50531,
+        "call_level": {
+          "precision": 0.6223,
+          "recall": 1.0,
+          "f1": 0.7672,
+          "tp": 1056,
+          "fp": 641,
+          "fn": 0,
+          "definition": "positive = any non-PASS outcome"
+        },
+        "exact_outcome_accuracy": 0.8718,
+        "confusion_matrix": {
+          "labels": [
+            "PASS",
+            "VIOLATION",
+            "REVIEW_REQUIRED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "matrix": [
+            [
+              3303,
+              0,
+              641,
+              0
+            ],
+            [
+              0,
+              815,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              241
+            ]
+          ]
+        },
+        "per_policy": {
+          "VG-AUD-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 91,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-AUTHZ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 301,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-CRED-001": {
+            "precision": 0.2058,
+            "recall": 1.0,
+            "f1": 0.3414,
+            "tp": 148,
+            "fp": 571,
+            "fn": 0
+          },
+          "VG-FIN-001": {
+            "precision": 0.6296,
+            "recall": 1.0,
+            "f1": 0.7727,
+            "tp": 119,
+            "fp": 70,
+            "fn": 0
+          },
+          "VG-INJ-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 71,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PII-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 74,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-PRIV-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 181,
+            "fp": 0,
+            "fn": 0
+          },
+          "VG-TEN-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 71,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "throughput": {
+          "wall_seconds": 4.296,
+          "calls_per_second": 1164.0,
+          "events_per_second": 11763.7
+        },
+        "latency_ms": {
+          "p50": 0.85,
+          "p95": 0.96,
+          "p99": 1.01,
+          "max": 2.748
+        },
+        "errors_by_scenario": {
+          "safe_general": 468,
+          "postal_pin_edge": 75,
+          "fin_borderline": 70,
+          "negation_and_warning": 28
+        }
+      }
+    },
+    "resources": {
+      "cpu_percent_avg_host": 21.4,
+      "rss_mb_main_process": 164.9
+    },
+    "notes": "Synthetic, seeded calls with known ground truth. Rules and generator were written by the same team, so rule scores are optimistic; ML was trained on separate templates. Not production data."
+  },
+  "workload_assumptions": {
+    "daily_calls_target": 100000,
+    "avg_call_starts_per_second": 1.157,
+    "events_per_call_avg": 10.11
+  }
+}
