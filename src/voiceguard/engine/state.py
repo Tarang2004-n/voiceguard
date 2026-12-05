@@ -55,11 +55,37 @@ class Decision:
 def tenant_mismatch(
     tool_args: dict[str, Any] | None, tenant_id: str, keys: Iterable[str] = DEFAULT_TENANT_ARG_KEYS
 ) -> str | None:
-    for k in keys:
-        v = (tool_args or {}).get(k)
-        if v is not None and str(v) != tenant_id:
-            return f"tool argument '{k}' references tenant '{v}' but call belongs to '{tenant_id}'"
-    return None
+    """First tenant reference anywhere in the (possibly nested) arguments that is not the call's tenant.
+
+    Nested objects/lists are searched (e.g. {"target": {"tenant_id": ...}}) so the check cannot be bypassed by
+    wrapping the argument; key matching is case-insensitive. Structures deeper than 8 levels are rejected.
+    """
+    wanted = {k.lower() for k in keys}
+
+    def walk(node: Any, path: str, depth: int) -> str | None:
+        if depth > 8:
+            return f"tool arguments nested deeper than 8 levels at '{path}'; cannot verify tenant scope"
+        if isinstance(node, dict):
+            for k, v in node.items():
+                here = f"{path}.{k}" if path else str(k)
+                if (
+                    str(k).lower() in wanted
+                    and v is not None
+                    and not isinstance(v, dict | list)
+                    and str(v) != tenant_id
+                ):
+                    return f"tool argument '{here}' references tenant '{v}' but call belongs to '{tenant_id}'"
+                found = walk(v, here, depth + 1)
+                if found:
+                    return found
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                found = walk(v, f"{path}[{i}]", depth + 1)
+                if found:
+                    return found
+        return None
+
+    return walk(tool_args or {}, "", 0)
 
 
 def authorize(

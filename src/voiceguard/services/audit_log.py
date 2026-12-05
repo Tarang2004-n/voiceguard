@@ -7,7 +7,7 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from voiceguard.storage.models import AuditLog, utcnow
@@ -38,6 +38,11 @@ def append(
     details: dict[str, Any] | None = None,
 ) -> AuditLog:
     details = details or {}
+    if session.get_bind().dialect.name == "postgresql":
+        # Serialise appends per tenant chain until commit: concurrent writers (API processes, workers) would
+        # otherwise read the same head hash and fork the chain. The unique (tenant, prev_hash) index is the
+        # backstop; SQLite already serialises writers (a stale reader fails instead of forking).
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"vg-audit:{tenant_id or '*'}"})
     prev = (
         session.scalar(
             select(AuditLog.hash)

@@ -133,15 +133,15 @@
           }
         },
         "throughput": {
-          "wall_seconds": 1.638,
-          "calls_per_second": 3051.6,
-          "events_per_second": 30839.8
+          "wall_seconds": 1.997,
+          "calls_per_second": 2503.5,
+          "events_per_second": 25300.8
         },
         "latency_ms": {
-          "p50": 0.32,
-          "p95": 0.38,
-          "p99": 0.4,
-          "max": 0.853
+          "p50": 0.39,
+          "p95": 0.47,
+          "p99": 0.51,
+          "max": 12.54
         },
         "errors_by_scenario": {}
       },
@@ -259,15 +259,15 @@
           }
         },
         "throughput": {
-          "wall_seconds": 3.644,
-          "calls_per_second": 1372.1,
-          "events_per_second": 13866.9
+          "wall_seconds": 3.932,
+          "calls_per_second": 1271.5,
+          "events_per_second": 12849.8
         },
         "latency_ms": {
-          "p50": 0.71,
-          "p95": 0.81,
-          "p99": 0.88,
-          "max": 17.849
+          "p50": 0.77,
+          "p95": 0.88,
+          "p99": 0.94,
+          "max": 15.573
         },
         "errors_by_scenario": {
           "safe_general": 468,
@@ -398,15 +398,15 @@
           }
         },
         "throughput": {
-          "wall_seconds": 4.296,
-          "calls_per_second": 1164.0,
-          "events_per_second": 11763.7
+          "wall_seconds": 4.729,
+          "calls_per_second": 1057.3,
+          "events_per_second": 10684.9
         },
         "latency_ms": {
-          "p50": 0.85,
-          "p95": 0.96,
-          "p99": 1.01,
-          "max": 2.748
+          "p50": 0.93,
+          "p95": 1.06,
+          "p99": 1.21,
+          "max": 7.034
         },
         "errors_by_scenario": {
           "safe_general": 468,
@@ -417,8 +417,8 @@
       }
     },
     "resources": {
-      "cpu_percent_avg_host": 21.4,
-      "rss_mb_main_process": 164.9
+      "cpu_percent_avg_host": 34.6,
+      "rss_mb_main_process": 63.8
     },
     "notes": "Synthetic, seeded calls with known ground truth. Rules and generator were written by the same team, so rule scores are optimistic; ML was trained on separate templates. Not production data."
   },

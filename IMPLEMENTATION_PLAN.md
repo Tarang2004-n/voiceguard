@@ -43,3 +43,9 @@ Status markers are updated as phases complete.
 - Result: 123 backend + 9 frontend tests pass; ruff and `tsc` clean. `make run` 57.7 s warm (first run 10 min 24 s
   because of image pulls). Load testing exposed a multi-worker finalisation race, now fixed and tested (see
   `docs/AI_ASSISTANCE_LOG.md`, incident 3). Measured numbers: README §10.
+
+## Phase 9 — Independent audit against the challenge requirements (done)
+- Probed the running stack and code paths; six confirmed defects fixed with regression tests that fail on the
+  pre-audit code (`tests/adversarial/test_audit_findings.py`, `docs/AI_ASSISTANCE_LOG.md` incident 4).
+- Re-verified: full test suite, lint, `make run` from an empty database, concurrency attack on the audit chain,
+  Locust load test, benchmarks (README §10).

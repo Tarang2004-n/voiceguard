@@ -30,8 +30,16 @@ def normalise(events: Sequence[CallEvent]) -> tuple[list[CallEvent], list[tuple[
     """Dedupe (event_id, then sequence) and order by sequence. Returns events and integrity anomalies."""
     anomalies: list[tuple[str, str, CallEvent | None]] = []
     by_id: dict[str, CallEvent] = {}
-    for e in sorted(events, key=lambda x: (x.sequence, x.timestamp, x.event_id)):
-        by_id.setdefault(e.event_id, e)
+    for e in sorted(events, key=lambda x: (x.sequence, x.timestamp, x.event_id, x.content_digest())):
+        kept = by_id.setdefault(e.event_id, e)
+        if kept is not e and kept.content_digest() != e.content_digest():
+            anomalies.append(
+                (
+                    f"id_conflict@{e.event_id}",
+                    f"Event {e.event_id} was delivered twice with different content; evidence is contradictory.",
+                    e,
+                )
+            )
     by_seq: dict[int, CallEvent] = {}
     for e in by_id.values():
         prev = by_seq.get(e.sequence)

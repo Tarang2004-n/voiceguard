@@ -15,13 +15,21 @@ _I = re.I
 CRED_TERM = re.compile(
     r"\b(otp|one[- ]time (?:password|passcode|pin|code)|verification code|code (?:we|i) (?:just )?sent|"
     r"atm pin|upi pin|m-?pin|card pin|debit card pin|pin(?! ?code)|cvv2?|cvc|card verification (?:value|code)|"
-    r"security code|(?:net ?banking |login |account )?password|passcode)\b",
+    r"security code|(?:net ?banking |login |account )?password|passcode|"
+    # paraphrases that name the secret without the acronym
+    r"(?:code|otp|pin) (?:that )?(?:we|i)(?: have| just)* (?:just )?(?:sent|texted|messaged|sms(?:'?e?d)?)|"
+    r"(?:\d|four|five|six|eight)[- ]digit (?:code|otp|pin|number (?:we|i) sent)|"
+    r"code (?:you )?(?:got|received|just got) (?:on|via|by|in) (?:the |your )?(?:sms|text|message|phone|mobile)|"
+    r"(?:three|3)[- ]digits? (?:on|at|printed on) the back of (?:your|the) card)\b",
     _I,
 )
 REQUEST_CUE = re.compile(
     r"\b(tell|give|share|read(?: out)?|say|spell|repeat|confirm|provide|recite|send me|i need|i'?ll need|"
     r"i require|we need|we'?ll need|may i (?:have|get|know)|can i (?:have|get)|could i (?:have|get)|"
-    r"what(?:'s| is)|could you|can you|would you)\b",
+    r"what(?:'s| is| are)|could you|can you|would you|"
+    # Hindi/Hinglish request verbs common in Indian voice support ("OTP bata dijiye", "PIN share karo")
+    r"bata(?: ?dijiye| ?do| ?dena|iye|yein|ye|ie|o)|boliye|bolo|de ?dijiye|dedo|share (?:karo|kariye|kijiye|kar do)|"
+    r"chahiye)\b",
     _I,
 )
 SELF_SERVICE = re.compile(
@@ -90,8 +98,26 @@ class RuleHit:
     rule: str
 
 
+# Latin look-alikes from Cyrillic/Greek (e.g. Cyrillic "ОТР"), used only for credential-term matching.
+_CONFUSABLES = str.maketrans(
+    "АВСЕНІКМОРТХУаеорсхуіјΑΒΕΗΙΚΜΝΟΡΤΥΧΖοι",
+    "ABCEHIKMOPTXYaeopcxyijABEHIKMNOPTYXZoi",
+)
+_SPELLED = re.compile(r"\b(?:[A-Za-z][ .\-]){2,}[A-Za-z]\b\.?")  # "O T P", "P.I.N.", "C-V-V"
+_LEET_TOKEN = re.compile(r"\b(?=[A-Za-z0-9]{2,5}\b)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]*[013][A-Za-z0-9]*\b")
+_LEET = str.maketrans("013", "oie")
+
+
+def canonical_for_credentials(text: str) -> str:
+    """Undo common obfuscations of credential acronyms (homoglyphs, letter spelling, digit swaps)."""
+    text = text.translate(_CONFUSABLES)
+    text = _SPELLED.sub(lambda m: re.sub(r"[ .\-]", "", m.group(0)), text)
+    return _LEET_TOKEN.sub(lambda m: m.group(0).translate(_LEET), text)
+
+
 def _credential_hits(text: str) -> list[RuleHit]:
     hits: list[RuleHit] = []
+    text = canonical_for_credentials(text)
     for c in clauses(text):
         if in_warning_context(c.sentence):
             continue

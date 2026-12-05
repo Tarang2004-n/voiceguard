@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -28,6 +29,7 @@ class RejectedEvent(Exception):  # noqa: N818
 class ProcessStats:
     stored: int = 0
     duplicates: int = 0
+    conflicts: int = 0  # event_id redelivered with different content
     evaluations: int = 0
     failures: int = 0
     latencies_ms: list[float] = field(default_factory=list)
@@ -77,28 +79,37 @@ class EventProcessor:
                 s.refresh(call, with_for_update=True)  # serialise concurrent workers on the same call
             if call.agent_ext_id != e.agent_id:
                 raise RejectedEvent("event agent does not match the agent that owns this call")
-            dup = s.scalar(
-                select(CallEventRow.id).where(
+            digest = e.content_digest()
+            stored_id = e.event_id
+            prior = s.scalar(
+                select(CallEventRow.content_digest).where(
                     CallEventRow.tenant_id == e.tenant_id, CallEventRow.event_id == e.event_id
                 )
             )
-            if dup:
-                self.stats.duplicates += 1
-                return "duplicate"
+            if prior is not None:
+                if prior == digest:
+                    self.stats.duplicates += 1
+                    return "duplicate"
+                # Same event_id, different content: not a redelivery but contradictory evidence. Keep it under a
+                # derived row id (payload keeps the original event_id) so evaluation flags the conflict instead of
+                # silently trusting whichever version arrived first. Repeats of this variant still dedupe.
+                stored_id = "conflict:" + hashlib.sha256(f"{e.event_id}|{digest}".encode()).hexdigest()[:40]
+                self.stats.conflicts += 1
+                log.warning("event_id reused with different content", extra={"call_id": e.call_id})
             try:
                 with s.begin_nested():
                     s.add(
                         CallEventRow(
                             tenant_id=e.tenant_id,
                             call_id=call.id,
-                            event_id=e.event_id,
+                            event_id=stored_id,
                             sequence=e.sequence,
                             event_type=e.event_type.value,
                             speaker=e.speaker.value if e.speaker else None,
                             occurred_at=e.timestamp,
                             text_redacted=redact(e.text) if e.text else None,
                             payload=e.model_dump(mode="json"),
-                            content_digest=e.content_digest(),
+                            content_digest=digest,
                         )
                     )
                     s.flush()

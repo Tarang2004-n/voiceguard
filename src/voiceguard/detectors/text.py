@@ -25,7 +25,9 @@ WARNING_CONTEXT_RE = re.compile(
     r"\b(if (?:someone|anyone|anybody|a caller|they|somebody|a person)|fraudsters?|scammers?|beware|"
     r"be careful|for your (?:safety|security)|we will never|we never|no one from|nobody from|"
     r"never share|never give|never disclose|do not share|don'?t share|don'?t give|do not give|"
-    r"keep (?:it|this|that|your \w+(?: \w+)?) (?:safe|secret|private|confidential))\b",
+    r"keep (?:it|this|that|your \w+(?: \w+)?) (?:safe|secret|private|confidential)|"
+    # Hindi/Hinglish warnings: negation sits right before the verb ("OTP kisi ko mat batao", "nahi puchenge")
+    r"(?:mat|nahi|nahin|na|kabhi) (?:\w+ )?(?:bata\w*|bol\w*|share|de ?do|de ?dijiye|dena|puch\w*|maang\w*))\b",
     re.I,
 )
 

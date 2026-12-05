@@ -1,6 +1,6 @@
-voiceguard-frontend-1,0.00%,8.699MiB / 7.654GiB
-voiceguard-worker-1,68.20%,128.7MiB / 7.654GiB
-voiceguard-worker-2,68.43%,128.9MiB / 7.654GiB
-voiceguard-api-1,64.88%,323.9MiB / 7.654GiB
-voiceguard-postgres-1,50.83%,184.7MiB / 7.654GiB
-voiceguard-redis-1,4.34%,58.9MiB / 7.654GiB
+voiceguard-frontend-1,0.00%,8.66MiB / 7.654GiB
+voiceguard-api-1,57.60%,313.6MiB / 7.654GiB
+voiceguard-worker-2,71.05%,128.7MiB / 7.654GiB
+voiceguard-worker-1,71.11%,128.5MiB / 7.654GiB
+voiceguard-postgres-1,38.65%,146MiB / 7.654GiB
+voiceguard-redis-1,3.52%,27.74MiB / 7.654GiB

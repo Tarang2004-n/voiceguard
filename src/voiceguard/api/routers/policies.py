@@ -89,9 +89,11 @@ def validate_policy(body: PolicyIn, _: ApiPrincipal = Depends(require("viewer"))
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_policy_version(
-    body: PolicyIn, p: ApiPrincipal = Depends(require("admin")), s: Session = Depends(db)
+    body: PolicyIn, p: ApiPrincipal = Depends(require("platform_admin")), s: Session = Depends(db)
 ) -> dict:
-    """Publish a new immutable version. Past findings keep the version they were evaluated with."""
+    """Publish a new immutable version. Past findings keep the version they were evaluated with.
+
+    Policies are shared by all tenants, so publishing requires the platform_admin role (not a tenant admin)."""
     errors = _validate(body.definition)
     if errors:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {"errors": errors})

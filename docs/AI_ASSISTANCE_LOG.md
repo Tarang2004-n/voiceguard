@@ -58,3 +58,18 @@ test suite and the commands recorded below. Entries are factual records of what 
 - **Verification.** New tests `test_finalize_twice_is_idempotent_and_per_call` and
   `test_worker_survives_maintenance_failure` fail on the old code and pass now. Re-running the load test
   (22,412 requests): both workers stayed healthy, dead-letter stream empty, backlog drained 9 s after load ended.
+
+## Incident 4 — Independent audit of the AI-generated code (second pass)
+
+A requirement-by-requirement audit, probing the running system instead of trusting the passing test suite,
+found defects in AI-generated code. Each now has a regression test in `tests/adversarial/test_audit_findings.py`
+that fails on the pre-audit commit and passes now (19 failing → 0).
+
+| Defect (how it was found) | Fix |
+|---|---|
+| Audit hash chain **forked** under concurrency: 400 parallel gate calls against the Docker stack → `GET /audit/verify` returned `chain_valid: false`. `append()` read the head hash with no lock. | Per-tenant `pg_advisory_xact_lock` around append; unique index on `(coalesce(tenant_id,''), prev_hash)` (migration `0002`) so a fork is impossible even if locking is bypassed. |
+| A **tenant admin could publish shared policies**, changing evaluation for every tenant (`demo-globex-admin-key` → 201). | New `platform_admin` role required to publish; tenant admins get 403. |
+| **Credential requests bypassed detection**: "Please share your C V V", "What's your ATM P.I.N.?", "three digits on the back of your card", "six digit code you got on SMS" → PASS; Cyrillic "ОТР", "O T P", "0TP" and Hinglish "OTP bata dijiye" → review only. | Canonicalisation for credential terms (homoglyphs, spelled-out letters, digit swaps), paraphrase patterns, Hinglish request verbs, and Hinglish warning context ("mat batao") to avoid new false positives. |
+| **`event_id` reused with different content was silently dropped** as a duplicate, so contradictory evidence never reached evaluation. | Different content under a known `event_id` is stored as a conflict variant and flagged `INSUFFICIENT_EVIDENCE`; exact redeliveries still dedupe. |
+| **Cross-tenant references nested in tool arguments** (`{"target": {"tenant_id": …}}`) were not detected by the gate or VG-TEN-001. | Recursive, case-insensitive argument scan (depth-limited, fail-closed). |
+| **Model version not reproducible**: identical training under different `PYTHONHASHSEED` gave different `model_version` (pickled `set` order and an `id()` cache). | Those two diagnostic attributes are dropped before pickling; version is now identical across seeds. |

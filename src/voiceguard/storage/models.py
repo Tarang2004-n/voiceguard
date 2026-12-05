@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     event,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
@@ -204,7 +205,11 @@ class AuditLog(Base):
     """Append-only, hash-chained per tenant (tamper evidence)."""
 
     __tablename__ = "audit_logs"
-    __table_args__ = (Index("ix_audit_tenant_created", "tenant_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_audit_tenant_created", "tenant_id", "created_at"),
+        # A chain link may be extended only once: two writers racing on the same prev_hash cannot fork the chain.
+        Index("uq_audit_chain_link", text("coalesce(tenant_id, '')"), "prev_hash", unique=True),
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[str | None] = mapped_column(String(64), index=True)
     actor: Mapped[str] = mapped_column(String(64))

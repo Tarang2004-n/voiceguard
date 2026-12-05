@@ -133,15 +133,15 @@
           }
         },
         "throughput": {
-          "wall_seconds": 23.49,
-          "calls_per_second": 4257.1,
-          "events_per_second": 42876.2
+          "wall_seconds": 27.586,
+          "calls_per_second": 3625.1,
+          "events_per_second": 36510.4
         },
         "latency_ms": {
-          "p50": 1.2,
-          "p95": 2.82,
-          "p99": 4.3,
-          "max": 414.645
+          "p50": 1.89,
+          "p95": 3.01,
+          "p99": 4.49,
+          "max": 35.799
         },
         "errors_by_scenario": {
           "safe_general": 9208,
@@ -152,8 +152,8 @@
       }
     },
     "resources": {
-      "cpu_percent_avg_host": 87.7,
-      "rss_mb_main_process": 156.7
+      "cpu_percent_avg_host": 83.2,
+      "rss_mb_main_process": 156.3
     },
     "notes": "Synthetic, seeded calls with known ground truth. Rules and generator were written by the same team, so rule scores are optimistic; ML was trained on separate templates. Not production data."
   },

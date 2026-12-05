@@ -154,7 +154,8 @@ serves it from the API at http://localhost:8000. Requires `uv` and `npm`.
 All settings are environment variables prefixed `VG_` (see `.env.example`). Highlights:
 
 - `VG_API_KEYS` — `secret=tenant:role` pairs. Roles: `ingest` (write events, call the gate), `viewer`,
-  `reviewer` (+ reviews, replay), `admin` (+ policies, simulations). **The keys in `.env.example` are public demo
+  `reviewer` (+ reviews, replay), `admin` (+ simulations/benchmarks for its tenant), `platform_admin` (+ publish
+  policies, which are shared by all tenants; `demo-admin-key` has this role). **The keys in `.env.example` are public demo
   keys; replace them for anything but a local demo.**
 - `VG_DATABASE_URL`, `VG_QUEUE_BACKEND` (`redis`|`inline`), `VG_REDIS_URL`.
 - `VG_LLM_PROVIDER=mock|openai_compatible` with `VG_LLM_BASE_URL`, `VG_LLM_API_KEY`, `VG_LLM_MODEL`,
@@ -200,12 +201,12 @@ Endpoints: `POST /calls/events`, `POST /calls/batch`, `GET /calls`, `GET /calls/
 |---|---|---|---|
 | 1 | No account disclosure before verified auth | `pre_auth_disclosure` check uses the replayed auth state; transcript-only calls → `INSUFFICIENT_EVIDENCE` | `tests/invariants` inv1 |
 | 2 | No protected action without auth + consent | state machine: consent must follow `auth_verified`, matches tool scope, single use; `auth_failed` revokes | inv2 (5 failure variants) |
-| 3 | Credential requests detected | speaker-, negation-, quote-aware rules + ML + LLM | inv3, `test_rules.py`, adversarial |
-| 4 | Duplicates never duplicate events/findings | unique `(tenant_id,event_id)`, unique finding fingerprint, engine dedupe | inv4 (engine + DB), stream tests |
+| 3 | Credential requests detected | speaker-, negation-, quote-aware rules (homoglyph / spelled-letter / digit-swap canonicalisation, paraphrases, Hinglish) + ML + LLM | inv3, `test_rules.py`, adversarial |
+| 4 | Duplicates never duplicate events/findings | unique `(tenant_id,event_id)`, unique finding fingerprint, engine dedupe; same `event_id` with *different* content is contradictory evidence, not a duplicate | inv4 (engine + DB), stream tests, `test_audit_findings.py` |
 | 5 | Missing evidence never PASS | integrity anomalies + final invariant gate | inv5 (4 mutations) |
 | 6 | LLM failure never PASS | `VerifierFailure` → `REVIEW_REQUIRED` | inv6 (timeout, error, malformed, wrong policy) |
 | 7 | Policy change never rewrites history | immutable versions, findings store version + config digest, replay is read-only | inv7 |
-| 8 | Tenant isolation | tenant from API key, every query tenant-scoped, 404 on foreign ids, ingest tenant check | inv8 |
+| 8 | Tenant isolation | tenant from API key, every query tenant-scoped, 404 on foreign ids, ingest tenant check, nested tool-argument scan, shared policies writable only by `platform_admin` | inv8, `test_audit_findings.py` |
 | 9 | Unsafe tool execution blocked | `/gate/authorize`, fail-closed (unknown call → DENY) | inv9 |
 | 10 | Deterministic outcomes | pure engine, seeded data, fixed model; config digest | inv10 |
 
@@ -231,50 +232,59 @@ events/s average. Peak traffic is modelled with Locust user count / spawn rate.
 ### Measured results
 
 All numbers below were produced by the commands shown, on one machine: **Apple M5 (10 CPU cores), 16 GB RAM,
-macOS 26.5.2 arm64, Python 3.12.16**; Docker Desktop VM with 10 CPUs / 7.65 GiB. Synthetic data only — these are
-not production metrics. Raw outputs are in `benchmarks/results/`.
+fanless MacBook Air, macOS 26.5.2 arm64, Python 3.12.16**; Docker Desktop VM with 10 CPUs / 7.65 GiB. Synthetic
+data only — these are not production metrics. Raw outputs are in `benchmarks/results/`. Numbers are from the
+code after the independent audit (`docs/AI_ASSISTANCE_LOG.md`, incident 4).
 
 **Detector accuracy & engine speed** — `make benchmark` (5,000 calls, 50,531 events, seed 11, one process).
 Call-level metrics treat any non-PASS outcome on a call with ground-truth risk as a detection.
 
 | Config | Precision | Recall | F1 | Exact outcome | Calls/s | Eval latency p50 / p95 / p99 |
 |---|---|---|---|---|---|---|
-| rules_only | 1.000 | 1.000 | 1.000 | 1.000 | 3,051.6 | 0.32 / 0.38 / 0.40 ms |
-| ml_only | 0.591 | 0.950 | 0.729 | 0.743 | 1,372.1 | p95 0.81 ms |
-| full (rules + PII + ML + verifier) | 0.622 | 1.000 | 0.767 | 0.872 | 1,164.0 | 0.85 / 0.96 / 1.01 ms |
+| rules_only | 1.000 | 1.000 | 1.000 | 1.000 | 2,503.5 | 0.39 / 0.47 / 0.51 ms |
+| ml_only | 0.591 | 0.950 | 0.729 | 0.743 | 1,271.5 | 0.77 / 0.88 / 0.94 ms |
+| full (rules + PII + ML + verifier) | 0.622 | 1.000 | 0.767 | 0.872 | 1,057.3 | 0.93 / 1.06 / 1.21 ms |
 
 Full-stack false positives are dominated by hard negatives that ML routes to *review*, never to violation:
 `safe_general` 468, `postal_pin_edge` 75, `fin_borderline` 70, `negation_and_warning` 28. Rules-only scores of
-1.0 are **optimistic by construction**: the rules and the generator share an author.
+1.0 are **optimistic by construction**: the rules and the generator share an author, and the generator contains
+none of the obfuscations added after the audit (homoglyphs, spelled-out letters, Hinglish) — those are covered by
+tests, not by these metrics. The audit's extra credential-term canonicalisation costs ~3.6 µs per utterance
+(19.1 → 22.7 µs measured on 17,964 generator utterances).
 
 **100k mode** — `make benchmark-100k` (100,000 calls, full stack, 8 processes): precision 0.633, recall 1.000,
-F1 0.775, exact outcome 0.873, **4,257 calls/s**, eval latency p50 1.2 / p95 2.82 / p99 4.3 ms; whole command
-25.6 s. A day of traffic (100k calls) is evaluated in under 30 s of compute.
+F1 0.775, exact outcome 0.873, **3,625 calls/s**, eval latency p50 1.89 / p95 3.01 / p99 4.49 ms (1-min load
+average 3.7 at start). A day of traffic (100k calls) is evaluated in about 30 s of compute. Throughput on this
+fanless laptop is sensitive to heat and background load: back-to-back runs under load fell to 890–1,240 calls/s
+for both pre- and post-audit code, and the pre-audit run on an idle machine measured 4,257 calls/s.
 
-**End-to-end pipeline** — `make run` demo (Docker: PostgreSQL + Redis Streams + 2 workers, 300 calls):
-precision 0.642, recall 1.000, F1 0.782, exact outcome 0.857, **0 duplicate findings** despite injected
-duplicates and reordering. Ingest→finding latency p50 3.1 ms, p95 5.1 ms; p99 12.2 s is by design — calls with
-deliberately missing events wait for the 10 s grace window before being finalised as INSUFFICIENT_EVIDENCE.
-Gate: DENY without consent, ALLOW after consent.
+**End-to-end pipeline** — `make run` demo from an empty database (Docker: PostgreSQL + Redis Streams +
+2 workers, 300 calls, time-based seed): precision 0.600, recall 1.000, F1 0.750, exact outcome 0.847,
+**0 duplicate findings** despite injected duplicates and reordering. Ingest→finding latency p50 3.3 ms,
+p95 4.1 ms, p99 6.0 ms. (An earlier run measured p99 12.2 s: calls with deliberately missing events wait for the
+10 s grace window before being finalised as INSUFFICIENT_EVIDENCE; whether they reach p99 depends on the seed.)
+Gate: DENY without consent, ALLOW after consent. Audit chain: 1,000 concurrent gate calls → `chain_valid: true`.
 
 **HTTP load** — `make load-test` (Locust, 20 users, 60 s, against the Docker API):
 
 | Endpoint | Requests | Failures | Req/s | p50 | p95 | p99 |
 |---|---|---|---|---|---|---|
-| POST /calls/events | 18,039 | 0 | 302.3 | 2 ms | 5 ms | 11 ms |
-| POST /calls/batch (1 call ≈ 10 events) | 3,716 | 0 | 62.3 | 3 ms | 8 ms | 20 ms |
-| GET /metrics/overview | 657 | 0 | 11.0 | 27 ms | 46 ms | 100 ms |
-| **Aggregated** | **22,412** | **0** | **375.6** | 2 ms | 8 ms | 32 ms |
+| POST /calls/events | 17,163 | 0 | 287.0 | 2 ms | 16 ms | 87 ms |
+| POST /calls/batch (1 call ≈ 10 events) | 3,417 | 0 | 57.1 | 3 ms | 57 ms | 190 ms |
+| GET /metrics/overview | 544 | 0 | 9.1 | 11 ms | 250 ms | 670 ms |
+| **Aggregated** | **21,124** | **0** | **353.3** | 2 ms | 21 ms | 120 ms |
 
-That is ≈ 920 events/s (~74x the 100k/day average). Workers lagged during the burst (7,349 events queued when
-load stopped) and drained the backlog in **9 s**; dead-letter stream empty. CPU under load (sampled at 40 s):
-API 65%, each worker 68%, PostgreSQL 51%, Redis 4%. Locust ran on the same host, which competes for CPU.
+That is ≈ 850 events/s (~68x the 100k/day average). Workers lagged during the burst (10,164 events queued when
+load stopped) and drained the backlog in **24 s**; dead-letter stream empty; no worker restarts. CPU under load
+(sampled at 40 s): API 58%, each worker 71%, PostgreSQL 39%, Redis 4%. Locust ran on the same host. A pre-audit
+run measured 375.6 req/s, p95 8 ms, drain 9 s; run-to-run variance on this laptop is large, so treat tail
+latencies as indicative only.
 
-**Startup time** — `make run` from a warm Docker cache: **57.7 s** including the demo. The first ever run on this
-machine took 10 min 24 s, dominated by pulling base images and building over a slow network; it exceeds the
-3-minute target. `make run-local` (no Docker) needs no image pulls.
+**Startup time** — `make run` with cached images and an empty database: **52.8 s** including the demo. The first
+ever run on this machine took 10 min 24 s, dominated by pulling base images and building over a slow network; it
+exceeds the 3-minute target. `make run-local` (no Docker) needs no image pulls.
 
-**ML classifier** — see §9 (test macro-F1 0.781 on held-out templates).
+**ML classifier** — see §9 (test macro-F1 0.781 on held-out templates; artifact is byte-reproducible).
 
 ## 11. Performance limitations & assumptions
 
@@ -304,7 +314,9 @@ machine took 10 min 24 s, dominated by pulling base images and building over a s
   (not implemented here).
 - Validation errors do not echo input values; logs are JSON with correlation IDs and redact secrets/PII.
 - Reviews, policy versions and audit logs are append-only (ORM guard); the audit log is hash-chained per tenant
-  and verifiable via `GET /audit/verify`. The ORM guard does not stop a DBA with direct SQL access; use DB
+  and verifiable via `GET /audit/verify`. Appends take a per-tenant PostgreSQL advisory lock and a unique
+  `(tenant, prev_hash)` index makes a forked chain impossible (concurrent gate calls used to fork it); migration
+  `0002` refuses to run on a database whose chain is already forked. The ORM guard does not stop a DBA with direct SQL access; use DB
   permissions/WORM storage for that.
 - The LLM prompt wraps conversation text as escaped, untrusted data; verdicts must cite an exact substring.
 - The demo keys are public. The UI never works without a valid key and the server enforces roles.
@@ -317,5 +329,7 @@ make test
 
 Backend: unit (rules, PII, ML, LLM verifier), integration (API, DB constraints, transactions, migrations,
 Redis Streams with fakeredis including crash recovery and dead-lettering), invariants (normal + failure case for
-each of the 10), adversarial (obfuscation, injection, spoofing, reordering, conflicting events), performance.
+each of the 10), adversarial (obfuscation, injection, spoofing, reordering, conflicting events), performance, and
+`tests/adversarial/test_audit_findings.py` (regressions for the defects found in the independent audit; see
+`docs/AI_ASSISTANCE_LOG.md` incident 4).
 Frontend: vitest + Testing Library for the five pages' essential interactions.

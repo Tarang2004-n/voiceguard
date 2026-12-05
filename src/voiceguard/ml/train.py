@@ -55,6 +55,12 @@ def train(out_dir: Path, seed: int = 42, per_template: int = 40) -> dict:
 
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / MODEL_FILE
+    # Make the artifact byte-reproducible so model_version is a pure function of data + config:
+    # TfidfVectorizer.stop_words_ is a set (pickled order depends on PYTHONHASHSEED; sklearn documents it as safe
+    # to drop) and _stop_words_id caches id() (a memory address; recomputed lazily when absent).
+    for _, vec in model.named_steps["features"].transformer_list:
+        vec.stop_words_ = None
+        vec.__dict__.pop("_stop_words_id", None)
     joblib.dump(model, path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
     version = f"tfidf-lr-{digest}"

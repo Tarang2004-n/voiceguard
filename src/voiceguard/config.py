@@ -11,8 +11,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
-Role = Literal["ingest", "viewer", "reviewer", "admin"]
-ROLE_RANK: dict[str, int] = {"ingest": 0, "viewer": 1, "reviewer": 2, "admin": 3}
+Role = Literal["ingest", "viewer", "reviewer", "admin", "platform_admin"]
+# platform_admin = operator of the shared policy catalogue (policies apply to every tenant); it is also a full
+# admin of its own tenant. Tenant admins can run simulations/benchmarks for their tenant but cannot change
+# policies that would alter how other tenants' calls are evaluated.
+ROLE_RANK: dict[str, int] = {"ingest": 0, "viewer": 1, "reviewer": 2, "admin": 3, "platform_admin": 4}
 
 
 @dataclass(frozen=True)
@@ -24,7 +27,7 @@ class ApiPrincipal:
     def has(self, role: str) -> bool:
         # "ingest" is a separate capability: ingest keys can only write events.
         if role == "ingest":
-            return self.role in ("ingest", "admin")
+            return self.role in ("ingest", "admin", "platform_admin")
         if self.role == "ingest":
             return False
         return ROLE_RANK[self.role] >= ROLE_RANK[role]
@@ -49,7 +52,7 @@ class Settings(BaseSettings):
 
     # "id:tenant:role" comma-separated pairs of key=value  (key=secret:tenant:role)
     api_keys: str = (
-        "demo-admin-key=tenant_acme:admin,demo-reviewer-key=tenant_acme:reviewer,"
+        "demo-admin-key=tenant_acme:platform_admin,demo-reviewer-key=tenant_acme:reviewer,"
         "demo-viewer-key=tenant_acme:viewer,demo-ingest-key=tenant_acme:ingest,"
         "demo-globex-admin-key=tenant_globex:admin"
     )
