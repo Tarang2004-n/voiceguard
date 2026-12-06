@@ -1,7 +1,10 @@
-# VoiceGuard — Yubi Engineering Campus Challenge, Problem 4
+# VoiceGuard
 
-**Candidate:** `<FILL IN>` · **Institution:** `<FILL IN>` · **College roll ID:** `<FILL IN>`
-**Repository:** `<FILL IN URL>` · **Commit SHA:** `<FILL IN exact SHA>`
+**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification  
+**Candidate Name:** Tarang Narayan  
+**Institution & Roll Identifier:** Vellore Institute of Technology - Chennai | 23BDS1120  
+**GitHub Repository Link:** https://github.com/Tarang2004-n/voiceguard  
+**Target Commit Hash:** `0d5a3fd1a4a62dc5dc7364b7961c67813f635817`
 
 ## 1. Problem Definition
 Autonomous voice agents handle ~100,000 calls/day and invoke tools (transfers, address changes). Sampling misses rare,
@@ -69,6 +72,5 @@ specification; I reviewed and ran it. **Flawed output:** event storage inside a 
 evaluation rolled everything back. **Diagnosis:** its own test failed: pysqlite emits no `BEGIN`, so `RELEASE
 SAVEPOINT` committed the event; the retry was treated as duplicate and the evaluation lost. **Correction:** explicit
 `BEGIN` (SQLAlchemy's documented recipe). **Verification:** affected tests and full suite pass.
-`docs/AI_ASSISTANCE_LOG.md` records further incidents: SQLite locking, a worker race found by load testing, and
-six defects found by an independent audit.
-`<FILL IN: your verification steps>`
+`docs/AI_ASSISTANCE_LOG.md` logs further incidents (SQLite locking, a load-test worker race, six audit defects).
+**Final checks:** `make test` (152+9 tests), `make lint`, `make run` (demo completed; UI and `/api/v1/ready` HTTP 200) pass.
